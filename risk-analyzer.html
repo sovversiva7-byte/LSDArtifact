@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contract Risk Analyzer — ServiceNow CM Pro</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+    :root {
+      --bg: #0f1923;
+      --surface: #162130;
+      --surface2: #1c2d3f;
+      --border: #243447;
+      --border2: #2e4057;
+      --text: #e8edf2;
+      --text2: #8fa8bf;
+      --text3: #55728a;
+      --accent: #62B5A0;
+      --accent-bg: rgba(98,181,160,0.10);
+      --info: #5ba3d9;
+      --info-bg: rgba(91,163,217,0.10);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      --mono: "Courier New", monospace;
+    }
+ 
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+ 
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+ 
+    /* Header */
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 2rem;
+      gap: 1rem;
+    }
+    .header-left h1 {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .header-left p {
+      font-size: 13px;
+      color: var(--text2);
+    }
+    .snow-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .snow-badge::before {
+      content: "";
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+ 
+    /* Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+ 
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 12px; color: var(--text2); }
+ 
+    select, textarea, input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      padding: 8px 12px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    select:focus, textarea:focus, input:focus { border-color: var(--border2); }
+    select option { background: #1c2d3f; }
+ 
+    textarea {
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+ 
+    .samples-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .samples-label { font-size: 11px; color: var(--text3); }
+    .sample-chip {
+      padding: 4px 12px;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--text2);
+      background: transparent;
+      font-family: var(--font);
+      transition: all 0.15s;
+    }
+    .sample-chip:hover { border-color: var(--accent); color: var(--accent); }
+ 
+    /* Buttons */
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 1.25rem; }
+    .btn-primary {
+      padding: 9px 22px;
+      background: var(--accent);
+      border: none;
+      border-radius: var(--radius-sm);
+      color: #0f1923;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--font);
+      transition: opacity 0.15s;
+    }
+    .btn-primary:hover { opacity: 0.88; }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-ghost {
+      padding: 9px 18px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text2);
+      font-size: 13px;
+      cursor: pointer;
+      font-family: var(--font);
+      transition: all 0.15s;
+    }
+    .btn-ghost:hover { border-color: var(--border2); color: var(--text); }
+ 
+    /* Divider */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+ 
+    /* Section title */
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.85rem;
+    }
+ 
+    /* Score row */
+    .score-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 600px) { .score-row { grid-template-columns: repeat(3, 1fr); } }
+ 
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+    }
+    .score-card .s-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; }
+    .score-card .s-value { font-size: 24px; font-weight: 600; }
+    .s-total .s-value  { color: var(--text); }
+    .s-critical .s-value { color: #e05555; }
+    .s-high .s-value { color: #e09d3a; }
+    .s-medium .s-value { color: var(--info); }
+    .s-low .s-value { color: var(--accent); }
+ 
+    /* Risk cards */
+    .risk-list { display: flex; flex-direction: column; gap: 12px; }
+ 
+    .risk-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.25rem;
+      transition: border-color 0.15s;
+    }
+    .risk-card:hover { border-color: var(--border2); }
+    .risk-card.level-Critical { border-left: 3px solid #e05555; }
+    .risk-card.level-High     { border-left: 3px solid #e09d3a; }
+    .risk-card.level-Medium   { border-left: 3px solid var(--info); }
+    .risk-card.level-Low      { border-left: 3px solid var(--accent); }
+ 
+    .risk-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .risk-badge {
+      padding: 2px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-Critical { background: rgba(224,85,85,0.15);  color: #e05555; }
+    .badge-High     { background: rgba(224,157,58,0.15); color: #e09d3a; }
+    .badge-Medium   { background: rgba(91,163,217,0.15); color: var(--info); }
+    .badge-Low      { background: rgba(98,181,160,0.15); color: var(--accent); }
+ 
+    .risk-title { font-size: 14px; font-weight: 500; color: var(--text); }
+    .risk-desc { font-size: 13px; color: var(--text2); line-height: 1.65; margin-bottom: 10px; }
+ 
+    .cm-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .cm-pill {
+      background: var(--accent-bg);
+      border: 1px solid rgba(98,181,160,0.25);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 99px;
+      white-space: nowrap;
+      margin-top: 1px;
+    }
+    .cm-text { font-size: 12px; color: var(--text2); line-height: 1.55; }
+ 
+    /* Loading */
+    .loading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text2);
+      padding: 1.5rem 0;
+    }
+    .dots span { animation: blink 1.2s infinite; display: inline-block; }
+    .dots span:nth-child(2) { animation-delay: 0.2s; }
+    .dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink { 0%,100%{opacity:0.15} 50%{opacity:1} }
+ 
+    /* Follow-up actions */
+    .followup-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+    }
+    .followup-btn {
+      padding: 7px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text2);
+      font-size: 12px;
+      cursor: pointer;
+      font-family: var(--font);
+      transition: all 0.15s;
+    }
+    .followup-btn:hover { border-color: var(--accent); color: var(--accent); }
+ 
+    /* Empty state */
+    .empty {
+      padding: 2.5rem 1rem;
+      text-align: center;
+      color: var(--text3);
+      font-size: 13px;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+ 
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1>Contract Risk Analyzer</h1>
+      <p>Paste contract clauses or describe a deal — AI flags risks and maps them to CM Pro capabilities</p>
+    </div>
+    <div class="snow-badge">Powered by Claude AI</div>
+  </div>
+ 
+  <!-- Form -->
+  <div class="form-grid">
+    <div class="field">
+      <label>Contract type</label>
+      <select id="contract-type">
+        <option value="">Select…</option>
+        <option>Vendor / Supplier Agreement</option>
+        <option>NDA / Confidentiality</option>
+        <option>SaaS / Software License</option>
+        <option>Professional Services</option>
+        <option>Distribution Agreement</option>
+        <option>Employment / Contractor</option>
+        <option>Partnership Agreement</option>
+        <option>Real Estate / Lease</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Risk focus</label>
+      <select id="risk-focus">
+        <option value="all">All risk categories</option>
+        <option>Compliance &amp; regulatory</option>
+        <option>Financial &amp; liability</option>
+        <option>Operational &amp; delivery</option>
+        <option>Data privacy &amp; security</option>
+        <option>Termination &amp; exit</option>
+      </select>
+    </div>
+  </div>
+ 
+  <div class="field">
+    <label>Contract text or description</label>
+    <textarea id="contract-text" placeholder="Paste contract clauses, a contract summary, or describe the deal terms here…"></textarea>
+    <div class="samples-row">
+      <span class="samples-label">Try a sample:</span>
+      <button class="sample-chip" onclick="loadSample('vendor')">Vendor agreement</button>
+      <button class="sample-chip" onclick="loadSample('saas')">SaaS license</button>
+      <button class="sample-chip" onclick="loadSample('nda')">NDA</button>
+    </div>
+  </div>
+ 
+  <div class="actions">
+    <button class="btn-primary" id="analyze-btn" onclick="analyzeRisk()">✦ Analyze risks</button>
+    <button class="btn-ghost" onclick="clearAll()">Clear</button>
+  </div>
+ 
+  <!-- Results -->
+  <div id="results" style="display:none;">
+    <hr class="divider" />
+    <div class="section-title">Risk summary</div>
+    <div class="score-row" id="score-row"></div>
+    <div class="section-title">Risk findings &amp; CM Pro mapping</div>
+    <div class="risk-list" id="risk-list"></div>
+    <div class="followup-row">
+      <button class="followup-btn" onclick="askFollowup('How would CM Pro specifically address the critical risks found in this contract?')">CM Pro remediation plan →</button>
+      <button class="followup-btn" onclick="askFollowup('Draft negotiation talking points for the high-risk clauses identified.')">Negotiation talking points →</button>
+      <button class="followup-btn" onclick="askFollowup('What would this risk profile look like after implementing CM Pro?')">Post-CM Pro state →</button>
+    </div>
+  </div>
+ 
+  <!-- Follow-up answer box -->
+  <div id="followup-box" style="display:none; margin-top:1.5rem;">
+    <hr class="divider" />
+    <div class="section-title" id="followup-title"></div>
+    <div id="followup-answer" style="font-size:13px;color:var(--text2);line-height:1.75;white-space:pre-wrap;"></div>
+  </div>
+ 
+</div>
+ 
+<script>
+  // ─── CONFIG ───────────────────────────────────────────────────────────────
+  const API_KEY = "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"; // ← Replace with your Anthropic API key
+  // ──────────────────────────────────────────────────────────────────────────
+ 
+  const samples = {
+    vendor: `This Agreement shall automatically renew for successive one-year terms unless either party provides written notice of termination at least 90 days prior to the end of the then-current term. Supplier warrants that all deliverables shall be free from defects for a period of 30 days. The total liability of either party shall not exceed the fees paid in the three months prior to the claim. Supplier may subcontract any obligations without prior written consent. Payment terms are Net 60. Confidential information includes all business data shared during the engagement. Either party may terminate for convenience with 30 days notice. Governing law shall be the laws of Delaware.`,
+    saas: `Vendor may modify or discontinue any feature of the software with 30 days notice. Customer data may be stored in any jurisdiction where Vendor operates. Uptime SLA is 99% measured monthly, excluding scheduled maintenance. Vendor reserves the right to increase pricing at any time with 60 days notice. Customer grants Vendor a license to use aggregated anonymized data for product improvement. Auto-renewal occurs 30 days before term end. Vendor's total liability is capped at three months of subscription fees. Data deletion upon termination will occur within 90 days.`,
+    nda: `The receiving party agrees to hold all confidential information in strict confidence for a period of 2 years from the date of disclosure. Confidential information excludes information that becomes publicly available through no fault of the receiving party. Either party may disclose confidential information if required by law or court order. The agreement does not grant any license to intellectual property. Obligations survive termination of any related agreement. The disclosing party may seek injunctive relief for any breach. This agreement is governed by English law.`
+  };
+ 
+  const typeMap = {
+    vendor: "Vendor / Supplier Agreement",
+    saas: "SaaS / Software License",
+    nda: "NDA / Confidentiality"
+  };
+ 
+  let lastRisks = [];
+ 
+  function loadSample(type) {
+    document.getElementById("contract-text").value = samples[type];
+    document.getElementById("contract-type").value = typeMap[type];
+  }
+ 
+  function clearAll() {
+    document.getElementById("contract-text").value = "";
+    document.getElementById("contract-type").value = "";
+    document.getElementById("risk-focus").value = "all";
+    document.getElementById("results").style.display = "none";
+    document.getElementById("followup-box").style.display = "none";
+    lastRisks = [];
+  }
+ 
+  function renderScores(risks) {
+    const counts = { Critical: 0, High: 0, Medium: 0, Low: 0 };
+    risks.forEach(r => { if (counts[r.level] !== undefined) counts[r.level]++; });
+    document.getElementById("score-row").innerHTML = `
+      <div class="score-card s-total"><div class="s-label">Total</div><div class="s-value">${risks.length}</div></div>
+      <div class="score-card s-critical"><div class="s-label">Critical</div><div class="s-value">${counts.Critical}</div></div>
+      <div class="score-card s-high"><div class="s-label">High</div><div class="s-value">${counts.High}</div></div>
+      <div class="score-card s-medium"><div class="s-label">Medium</div><div class="s-value">${counts.Medium}</div></div>
+      <div class="score-card s-low"><div class="s-label">Low</div><div class="s-value">${counts.Low}</div></div>
+    `;
+  }
+ 
+  function renderRisks(risks) {
+    document.getElementById("risk-list").innerHTML = risks.map(r => `
+      <div class="risk-card level-${r.level}">
+        <div class="risk-header">
+          <span class="risk-badge badge-${r.level}">${r.level}</span>
+          <span class="risk-title">${r.title}</span>
+        </div>
+        <div class="risk-desc">${r.description}</div>
+        <div class="cm-row">
+          <span class="cm-pill">CM Pro</span>
+          <span class="cm-text">${r.cmPro}</span>
+        </div>
+      </div>
+    `).join("");
+  }
+ 
+  async function analyzeRisk() {
+    const text = document.getElementById("contract-text").value.trim();
+    if (!text) { alert("Please paste contract text or a description first."); return; }
+ 
+    const contractType = document.getElementById("contract-type").value || "general contract";
+    const riskFocus = document.getElementById("risk-focus").value || "all";
+    const btn = document.getElementById("analyze-btn");
+ 
+    btn.disabled = true;
+    btn.textContent = "Analyzing…";
+    document.getElementById("results").style.display = "block";
+    document.getElementById("followup-box").style.display = "none";
+    document.getElementById("score-row").innerHTML = "";
+    document.getElementById("risk-list").innerHTML = `
+      <div class="loading">Analyzing contract
+        <div class="dots"><span>.</span><span>.</span><span>.</span></div>
+      </div>`;
+ 
+    const prompt = `You are a senior legal counsel and ServiceNow CM Pro specialist analyzing a contract for risks.
+ 
+Contract type: ${contractType}
+Risk focus: ${riskFocus}
+Contract text: ${text}
+ 
+Analyze this contract and identify 4-6 key risks. Respond ONLY with a JSON array (no preamble, no markdown, no backticks) in this exact format:
+[
+  {
+    "level": "Critical|High|Medium|Low",
+    "title": "Short risk name (5 words max)",
+    "description": "2-3 sentence explanation of the risk and its potential business impact.",
+    "cmPro": "Specific CM Pro capability that addresses this risk (e.g. automated renewal alerts, obligation tracking, clause library, approval workflows, contract repository, risk scoring, milestone tracking)."
+  }
+]
+ 
+Order by severity (Critical first). Be specific to the actual contract text. Map each risk to a concrete CM Pro feature.`;
+ 
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": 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,
+          "anthropic-version": "2023-06-01"
+        },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+      const data = await res.json();
+      const raw = data.content?.map(b => b.text || "").join("") || "[]";
+      const clean = raw.replace(/```json|```/g, "").trim();
+      lastRisks = JSON.parse(clean);
+      renderScores(lastRisks);
+      renderRisks(lastRisks);
+    } catch(e) {
+      document.getElementById("risk-list").innerHTML = `<div class="empty">Error analyzing contract. Check your API key and try again.</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "✦ Analyze risks";
+    }
+  }
+ 
+  async function askFollowup(question) {
+    const contractText = document.getElementById("contract-text").value.trim();
+    const box = document.getElementById("followup-box");
+    const title = document.getElementById("followup-title");
+    const answer = document.getElementById("followup-answer");
+ 
+    box.style.display = "block";
+    title.textContent = question;
+    answer.innerHTML = `<div class="loading">Generating<div class="dots"><span>.</span><span>.</span><span>.</span></div></div>`;
+ 
+    const context = lastRisks.length
+      ? `Previously identified risks: ${JSON.stringify(lastRisks)}\nOriginal contract: ${contractText}`
+      : contractText;
+ 
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": API_KEY,
+          "anthropic-version": "2023-06-01"
+        },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          messages: [{ role: "user", content: `${context}\n\nQuestion: ${question}\n\nAnswer concisely and practically. Reference ServiceNow CM Pro capabilities where relevant.` }]
+        })
+      });
+      const data = await res.json();
+      answer.textContent = data.content?.map(b => b.text || "").join("") || "No response.";
+    } catch(e) {
+      answer.textContent = "Error. Please try again.";
+    }
+  }
+</script>
+</body>
+</html>
